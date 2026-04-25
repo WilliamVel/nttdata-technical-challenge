@@ -1,0 +1,2 @@
+# Root .gitignore handles shared ignores for this monorepo.
+# Keep this file only for truly module-specific patterns.

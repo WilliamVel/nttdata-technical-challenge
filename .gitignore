@@ -1,0 +1,31 @@
+# Keep only project code and essential repo files at root
+/*
+!/.gitignore
+!/README.md
+!/account-ledger-service/
+!/party-management-service/
+
+# Root-level binary/docs to avoid uploading
+/*.pdf
+
+# OS / editor / local tooling
+.DS_Store
+.idea/
+.vscode/
+.venv/
+.atl/
+
+# Environment and secret-like files
+**/.env
+**/.env.*
+
+# Generic temporary/log files
+*.log
+*.tmp
+*.swp
+*.swo
+
+# Build outputs in all modules
+**/target/
+**/build/
+
