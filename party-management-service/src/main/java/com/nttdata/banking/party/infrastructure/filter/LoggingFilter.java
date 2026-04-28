@@ -1,0 +1,65 @@
+package com.nttdata.banking.party.infrastructure.filter;
+
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.server.WebFilter;
+import org.springframework.web.server.WebFilterChain;
+import reactor.core.publisher.Mono;
+
+import java.util.Optional;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+@Slf4j
+@Component
+@Order(-1)
+public class LoggingFilter implements WebFilter {
+
+    private static final String TRACE_ID_HEADER = "X-Request-ID";
+    private static final Pattern UUID_PATTERN =
+        Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+
+    @Override
+    public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
+        ServerHttpRequest request = exchange.getRequest();
+
+        String traceId = Optional.ofNullable(request.getHeaders().getFirst(TRACE_ID_HEADER))
+            .filter(v -> UUID_PATTERN.matcher(v).matches())
+            .orElseGet(() -> UUID.randomUUID().toString());
+
+        String clientIp = Optional.ofNullable(request.getHeaders().getFirst("X-Forwarded-For"))
+            .map(h -> h.split(",")[0].trim())
+            .orElseGet(() -> Optional.ofNullable(request.getRemoteAddress())
+                .map(addr -> addr.getAddress().getHostAddress())
+                .orElse("unknown"));
+
+        exchange.getResponse().getHeaders().add(TRACE_ID_HEADER, traceId);
+
+        MDC.put("traceId", traceId);
+        MDC.put("clientIp", clientIp);
+
+        long startTime = System.currentTimeMillis();
+        log.info("REQUEST method={} uri={} ip={} traceId={}", request.getMethod(), request.getURI().getPath(), clientIp, traceId);
+
+        return chain.filter(exchange)
+            .contextWrite(ctx -> ctx.put("traceId", traceId).put("clientIp", clientIp))
+            .doOnEach(signal -> {
+                if (!signal.isOnComplete()) {
+                    MDC.put("traceId", traceId);
+                    MDC.put("clientIp", clientIp);
+                }
+            })
+            .doFinally(signal -> {
+                long elapsed = System.currentTimeMillis() - startTime;
+                int status = exchange.getResponse().getStatusCode() != null
+                    ? exchange.getResponse().getStatusCode().value() : 0;
+                log.info("RESPONSE method={} uri={} status={} duration={}ms traceId={}",
+                    request.getMethod(), request.getURI().getPath(), status, elapsed, traceId);
+                MDC.clear();
+            });
+    }
+}
