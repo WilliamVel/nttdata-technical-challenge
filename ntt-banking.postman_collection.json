@@ -1,0 +1,203 @@
+{
+  "info": {
+    "name": "NTT Banking - Microservices",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "party_url", "value": "http://localhost:8081/api/v1" },
+    { "key": "ledger_url", "value": "http://localhost:8082/api/v1" }
+  ],
+  "item": [
+    {
+      "name": "Party Management Service",
+      "item": [
+        {
+          "name": "Get All Customers",
+          "request": {
+            "method": "GET",
+            "url": "{{party_url}}/customers"
+          }
+        },
+        {
+          "name": "Create Customer",
+          "request": {
+            "method": "POST",
+            "url": "{{party_url}}/customers",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jose Lema\",\n  \"gender\": \"MALE\",\n  \"identification\": \"1234567890\",\n  \"address\": \"Otavalo sn y principal\",\n  \"phone\": \"098254785\",\n  \"password\": \"1234\",\n  \"status\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Customer by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{party_url}}/customers/1"
+          }
+        },
+        {
+          "name": "Update Customer",
+          "request": {
+            "method": "PUT",
+            "url": "{{party_url}}/customers/1",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jose Lema\",\n  \"gender\": \"MALE\",\n  \"identification\": \"1234567890\",\n  \"address\": \"Nueva direccion 123\",\n  \"phone\": \"099999999\",\n  \"password\": \"5678\",\n  \"status\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Customer",
+          "request": {
+            "method": "DELETE",
+            "url": "{{party_url}}/customers/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Account Ledger Service - Accounts",
+      "item": [
+        {
+          "name": "Get All Accounts",
+          "request": {
+            "method": "GET",
+            "url": "{{ledger_url}}/accounts"
+          }
+        },
+        {
+          "name": "Create Account",
+          "request": {
+            "method": "POST",
+            "url": "{{ledger_url}}/accounts",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"478758\",\n  \"accountType\": \"SAVINGS\",\n  \"initialBalance\": 2000.00,\n  \"status\": true,\n  \"customerId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Account by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{ledger_url}}/accounts/1"
+          }
+        },
+        {
+          "name": "Update Account",
+          "request": {
+            "method": "PUT",
+            "url": "{{ledger_url}}/accounts/1",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"478758\",\n  \"accountType\": \"CHECKING\",\n  \"initialBalance\": 2000.00,\n  \"status\": true,\n  \"customerId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Account",
+          "request": {
+            "method": "DELETE",
+            "url": "{{ledger_url}}/accounts/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Account Ledger Service - Movements",
+      "item": [
+        {
+          "name": "Get All Movements",
+          "request": {
+            "method": "GET",
+            "url": "{{ledger_url}}/movements"
+          }
+        },
+        {
+          "name": "Register Movement - DEBIT",
+          "request": {
+            "method": "POST",
+            "url": "{{ledger_url}}/movements",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}", "description": "Auto-generated UUID for idempotent request. Resend the same value to test idempotency." }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"movementType\": \"DEBIT\",\n  \"value\": 575.00,\n  \"accountId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Movement - CREDIT",
+          "request": {
+            "method": "POST",
+            "url": "{{ledger_url}}/movements",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}", "description": "Auto-generated UUID for idempotent request. Resend the same value to test idempotency." }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"movementType\": \"CREDIT\",\n  \"value\": 500.00,\n  \"accountId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Movement - Insufficient Funds",
+          "request": {
+            "method": "POST",
+            "url": "{{ledger_url}}/movements",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}", "description": "Auto-generated UUID for idempotent request. Resend the same value to test idempotency." }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"movementType\": \"DEBIT\",\n  \"value\": 9999.00,\n  \"accountId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Movement by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{ledger_url}}/movements/1"
+          }
+        },
+        {
+          "name": "Delete Movement",
+          "request": {
+            "method": "DELETE",
+            "url": "{{ledger_url}}/movements/1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Account Ledger Service - Reports",
+      "item": [
+        {
+          "name": "Get Account Statement",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{ledger_url}}/reports/1?startDate=2022-01-01&endDate=2022-12-31",
+              "host": ["{{ledger_url}}"],
+              "path": ["reports", "1"],
+              "query": [
+                { "key": "startDate", "value": "2022-01-01" },
+                { "key": "endDate", "value": "2022-12-31" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

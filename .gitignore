@@ -2,6 +2,9 @@
 /*
 !/.gitignore
 !/README.md
+!/BaseDatos.sql
+!/docker-compose.yml
+!/ntt-banking.postman_collection.json
 !/account-ledger-service/
 !/party-management-service/
 
