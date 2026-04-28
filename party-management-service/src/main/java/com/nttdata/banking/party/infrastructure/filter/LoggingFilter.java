@@ -26,40 +26,47 @@ public class LoggingFilter implements WebFilter {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         ServerHttpRequest request = exchange.getRequest();
-
-        String traceId = Optional.ofNullable(request.getHeaders().getFirst(TRACE_ID_HEADER))
-            .filter(v -> UUID_PATTERN.matcher(v).matches())
-            .orElseGet(() -> UUID.randomUUID().toString());
-
-        String clientIp = Optional.ofNullable(request.getHeaders().getFirst("X-Forwarded-For"))
-            .map(h -> h.split(",")[0].trim())
-            .orElseGet(() -> Optional.ofNullable(request.getRemoteAddress())
-                .map(addr -> addr.getAddress().getHostAddress())
-                .orElse("unknown"));
+        String traceId = resolveTraceId(request);
+        String clientIp = resolveClientIp(request);
+        long startTime = System.currentTimeMillis();
 
         exchange.getResponse().getHeaders().add(TRACE_ID_HEADER, traceId);
-
-        MDC.put("traceId", traceId);
-        MDC.put("clientIp", clientIp);
-
-        long startTime = System.currentTimeMillis();
+        putMdc(traceId, clientIp);
         log.info("REQUEST method={} uri={} ip={} traceId={}", request.getMethod(), request.getURI().getPath(), clientIp, traceId);
 
         return chain.filter(exchange)
             .contextWrite(ctx -> ctx.put("traceId", traceId).put("clientIp", clientIp))
-            .doOnEach(signal -> {
-                if (!signal.isOnComplete()) {
-                    MDC.put("traceId", traceId);
-                    MDC.put("clientIp", clientIp);
-                }
-            })
             .doFinally(signal -> {
-                long elapsed = System.currentTimeMillis() - startTime;
-                int status = exchange.getResponse().getStatusCode() != null
-                    ? exchange.getResponse().getStatusCode().value() : 0;
-                log.info("RESPONSE method={} uri={} status={} duration={}ms traceId={}",
-                    request.getMethod(), request.getURI().getPath(), status, elapsed, traceId);
+                putMdc(traceId, clientIp);
+                logResponse(request, exchange, traceId, startTime);
                 MDC.clear();
             });
+    }
+
+    private String resolveTraceId(ServerHttpRequest request) {
+        return Optional.ofNullable(request.getHeaders().getFirst(TRACE_ID_HEADER))
+            .filter(v -> UUID_PATTERN.matcher(v).matches())
+            .orElseGet(() -> UUID.randomUUID().toString());
+    }
+
+    private String resolveClientIp(ServerHttpRequest request) {
+        return Optional.ofNullable(request.getHeaders().getFirst("X-Forwarded-For"))
+            .map(h -> h.split(",")[0].trim())
+            .orElseGet(() -> Optional.ofNullable(request.getRemoteAddress())
+                .map(addr -> addr.getAddress().getHostAddress())
+                .orElse("unknown"));
+    }
+
+    private void putMdc(String traceId, String clientIp) {
+        MDC.put("traceId", traceId);
+        MDC.put("clientIp", clientIp);
+    }
+
+    private void logResponse(ServerHttpRequest request, ServerWebExchange exchange, String traceId, long startTime) {
+        long elapsed = System.currentTimeMillis() - startTime;
+        int status = exchange.getResponse().getStatusCode() != null
+            ? exchange.getResponse().getStatusCode().value() : 0;
+        log.info("RESPONSE method={} uri={} status={} duration={}ms traceId={}",
+            request.getMethod(), request.getURI().getPath(), status, elapsed, traceId);
     }
 }

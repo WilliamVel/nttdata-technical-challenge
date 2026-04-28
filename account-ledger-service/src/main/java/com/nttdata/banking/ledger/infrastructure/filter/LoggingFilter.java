@@ -38,8 +38,7 @@ public class LoggingFilter implements WebFilter {
         return chain.filter(exchange)
             .contextWrite(ctx -> ctx.put("traceId", traceId).put("clientIp", clientIp))
             .doFinally(signal -> {
-                MDC.put("traceId", traceId);
-                MDC.put("clientIp", clientIp);
+                putMdc(traceId, clientIp);
                 logResponse(request, exchange, traceId, startTime);
                 MDC.clear();
             });
