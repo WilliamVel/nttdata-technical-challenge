@@ -72,7 +72,6 @@ Startup order is handled automatically — services wait for their databases and
 | GET | `/movements` | List all movements |
 | POST | `/movements` | Register a movement |
 | GET | `/movements/{id}` | Get movement by ID |
-| PUT | `/movements/{id}` | Update movement |
 | DELETE | `/movements/{id}` | Delete movement |
 | GET | `/reports/{clientId}?startDate=yyyy-MM-dd&endDate=yyyy-MM-dd` | Account statement |
 
